@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>【大學生求生圖鑑】測測你的校園隱藏屬性！</title>
+  <!-- 引入 Google Material Symbols Outlined 圖示字型 -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+  <style>
+    :root {
+      --bg-color: #0f233a;
+      --accent-color: #c29b38;
+      --card-bg: rgba(255, 255, 255, 0.06);
+      --card-border: rgba(255, 255, 255, 0.14);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.8s ease;
+      overflow-x: hidden;
+    }
+
+    /* 背景 Canvas 粒子層 */
+    #particle-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* 主容器 */
+    .app-container {
+      position: relative;
+      z-index: 1;
+      max-width: 760px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* 畫面切換控制 */
+    .screen {
+      display: none;
+      width: 100%;
+      animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* 玻璃擬態卡片底座 */
+    .glass-panel {
+      width: 100%;
+      background: var(--card-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 2.5rem 2rem;
+      box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+
+    /* 頂部全圖鑑快捷按鈕（方便課堂觀摩直接預覽所有結果） */
+    .gallery-trigger {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 10;
+      background: rgba(15, 35, 58, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.25s ease;
+    }
+
+    .gallery-trigger:hover {
+      color: #ffffff;
+      border-color: var(--accent-color);
+    }
+
+    /* ================= 第一幕：開場主視覺 ================= */
+    .hero-badge {
+      display: inline-block;
+      padding: 0.35rem 1rem;
+      border-radius: 999px;
+      background: rgba(194, 155, 56, 0.16);
+      border: 1px solid rgba(194, 155, 56, 0.45);
+      color: #facc15;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-title {
+      font-size: clamp(1.85rem, 5vw, 2.75rem);
+      font-weight: 800;
+      line-height: 1.3;
+      letter-spacing: 0.06em;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #ffffff 20%, #facc15 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      font-size: 1rem;
+      line-height: 1.75;
+      color: var(--text-muted);
+      max-width: 520px;
+      margin: 0 auto 2.25rem;
+    }
+
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background: linear-gradient(135deg, #c29b38 0%, #eab308 100%);
+      color: #0f233a;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 0.95rem 2.5rem;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px -5px rgba(194, 155, 56, 0.45);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 14px 30px -5px rgba(194, 155, 56, 0.65);
+    }
+
+    /* ================= 第二幕：情境選擇題 ================= */
+    .progress-bar-wrap {
+      width: 100%;
+      margin-bottom: 1.75rem;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      letter-spacing: 0.05em;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 33.33%;
+      background: linear-gradient(90deg, #c29b38, #facc15);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .question-title {
+      font-size: clamp(1.2rem, 3.5vw, 1.5rem);
+      font-weight: 700;
+      line-height: 1.5;
+      margin-bottom: 1.75rem;
+      text-align: left;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.9rem;
+      width: 100%;
+    }
+
+    .option-card {
+      display: flex;
+      align-items: center;
+      gap: 1.1rem;
+      width: 100%;
+      min-height: 68px;
+      padding: 1rem 1.25rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .option-card:hover {
+      background: rgba(194, 155, 56, 0.14);
+      border-color: #c29b38;
+      transform: translateX(4px);
+    }
+
+    /* 極簡線條 SVG 圖示規範：viewBox="0 0 24 24", 44px, stroke-width 1.75, round */
+    .option-svg {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      color: #94a3b8;
+      transition: color 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .option-card:hover .option-svg {
+      color: #facc15;
+      transform: scale(1.12);
+    }
+
+    .option-text {
+      font-size: 0.98rem;
+      line-height: 1.55;
+    }
+
+    /* ================= 第三幕：SVG 線條生長過場動畫 ================= */
+    .loading-panel {
+      padding: 4rem 2rem;
+    }
+
+    .emblem-svg {
+      width: 130px;
+      height: 130px;
+      margin: 0 auto 1.5rem;
+      display: block;
+      overflow: visible;
+    }
+
+    .emblem-outer,
+    .emblem-inner {
+      fill: none;
+      stroke: #facc15;
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .emblem-outer {
+      stroke-dasharray: 280;
+      stroke-dashoffset: 280;
+      transform-origin: 50px 50px;
+      transform: rotate(-90deg);
+    }
+
+    .emblem-inner {
+      stroke: #38bdf8;
+      stroke-dasharray: 220;
+      stroke-dashoffset: 220;
+    }
+
+    .is-animating .emblem-outer {
+      animation: drawStroke 0.9s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+
+    .is-animating .emblem-inner {
+      animation: drawStroke 0.85s cubic-bezier(0.65, 0, 0.45, 1) 0.55s forwards;
+    }
+
+    @keyframes drawStroke {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .emblem-outer,
+      .emblem-inner {
+        stroke-dashoffset: 0;
+        animation: none;
+      }
+    }
+
+    .loading-text {
+      font-size: 1.2rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: #facc15;
+    }
+
+    /* ================= 第四幕：專屬結果卡片 ================= */
+    .result-tag {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 0.35rem 1rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--accent-color);
+      margin-bottom: 1rem;
+    }
+
+    /* CSS clip-path 幾何裁切視覺區（隨四種人格動態切換裁切造型） */
+    .result-visual-frame {
+      width: 210px;
+      height: 210px;
+      margin: 0 auto 1.5rem;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, rgba(255,255,255,0.16), rgba(255,255,255,0.04));
+      transition: clip-path 0.6s ease, transform 0.4s ease, box-shadow 0.4s ease;
+      cursor: pointer;
+    }
+
+    .result-visual-frame:hover {
+      transform: scale(1.05);
+    }
+
+    /* 四種專屬幾何裁切造型 */
+    .clip-poster {
+      /* A. 斜切 20% 現代海報風 */
+      clip-path: polygon(0 0, 100% 0, 100% 80%, 80% 100%, 0 100%);
+      border-bottom: 4px solid var(--accent-color);
+    }
+
+    .clip-circle {
+      /* B. 正圓形雙層光環裁切 */
+      border-radius: 50%;
+      border: 4px solid var(--accent-color);
+      box-shadow: 0 0 0 6px rgba(110, 231, 183, 0.18);
+    }
+
+    .clip-octagon {
+      /* C. 八角鑽石切角 */
+      clip-path: polygon(22% 0%, 78% 0%, 100% 22%, 100% 78%, 78% 100%, 22% 100%, 0% 78%, 0% 22%);
+    }
+
+    .clip-parallelogram {
+      /* D. 不對稱平行四邊形動感裁切 */
+      clip-path: polygon(14% 0%, 100% 0%, 86% 100%, 0% 100%);
+    }
+
+    .result-mascot-svg {
+      width: 88px;
+      height: 88px;
+      color: var(--accent-color);
+      margin-bottom: 0.4rem;
+      transition: transform 0.4s ease;
+    }
+
+    .result-visual-frame:hover .result-mascot-svg {
+      transform: scale(1.08) rotate(3deg);
+    }
+
+    .result-code {
+      font-size: 0.78rem;
+      letter-spacing: 0.15em;
+      color: rgba(255, 255, 255, 0.75);
+      font-weight: 600;
+    }
+
+    .result-title {
+      font-size: clamp(1.5rem, 4.5vw, 2.1rem);
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 0.75rem;
+      letter-spacing: 0.04em;
+    }
+
+    .result-desc {
+      font-size: 1rem;
+      line-height: 1.75;
+      color: var(--text-muted);
+      max-width: 540px;
+      margin: 0 auto 1.75rem;
+    }
+
+    /* Material Symbols Outlined 趣味小標籤列 */
+    .traits-list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.85rem;
+      width: 100%;
+      margin-bottom: 2rem;
+      text-align: left;
+    }
+
+    .trait-item {
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 0.9rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .trait-header {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent-color);
+    }
+
+    .material-symbols-outlined {
+      font-size: 20px;
+      line-height: 1;
+      color: var(--accent-color);
+      flex-shrink: 0;
+    }
+
+    .trait-value {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #f8fafc;
+      line-height: 1.4;
+    }
+
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.85rem;
+    }
+
+    .secondary-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.8rem 1.6rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: var(--accent-color);
+    }
+
+    /* 全圖鑑切換列（觀摩展示專用） */
+    .gallery-bar {
+      display: none;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px dashed rgba(255, 255, 255, 0.18);
+      width: 100%;
+    }
+
+    .gallery-bar.visible {
+      display: flex;
+    }
+
+    .gallery-chip {
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .gallery-chip:hover {
+      border-color: var(--accent-color);
+      color: #ffffff;
+    }
+
+    /* RWD 手機窄螢幕適配 */
+    @media (max-width: 640px) {
+      .glass-panel {
+        padding: 2rem 1.25rem;
+      }
+      .traits-list {
+        grid-template-columns: 1fr;
+      }
+      .result-visual-frame {
+        width: 185px;
+        height: 185px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 全螢幕微光粒子 Canvas -->
+  <canvas id="particle-canvas" aria-hidden="true"></canvas>
+
+  <!-- 右上角課堂觀摩快捷預覽鈕 -->
+  <button type="button" class="gallery-trigger" id="toggle-gallery-btn" title="課堂展示用：快速預覽四種人格結果">
+    <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">auto_awesome</span>
+    <span>全圖鑑預覽</span>
+  </button>
+
+  <main class="app-container">
+
+    <!-- ================= 第一幕：主視覺開場 ================= -->
+    <section id="screen-hero" class="screen active">
+      <div class="glass-panel">
+        <span class="hero-badge">CAMPUS SURVIVAL GUIDE</span>
+        <h1 class="hero-title">【大學生求生圖鑑】<br>測測你的校園隱藏屬性！</h1>
+        <p class="hero-subtitle">
+          早八鬧鐘響第三遍、期中考週深夜 11 點、難得沒作業的週末……<br>
+          透過 3 個超寫實大學日常情境，解析你靈魂深處的校園生存人格！
+        </p>
+        <button type="button" id="start-btn" class="primary-btn">
+          <span>開始測驗</span>
+          <span class="material-symbols-outlined" style="color: #0f233a;" aria-hidden="true">arrow_forward</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= 第二幕：情境選擇題 ================= -->
+    <section id="screen-quiz" class="screen">
+      <div class="glass-panel">
+        <div class="progress-bar-wrap">
+          <div class="progress-meta">
+            <span id="question-step">QUESTION 01 / 03</span>
+            <span id="question-percent">33%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <h2 id="question-title" class="question-title">題目載入中...</h2>
+        <div id="options-container" class="options-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================= 第三幕：SVG 線條生長動畫過場 ================= -->
+    <section id="screen-loading" class="screen">
+      <div class="glass-panel loading-panel">
+        <svg id="emblem-svg" class="emblem-svg" viewBox="0 0 100 100" aria-hidden="true">
+          <!-- 外圈星象圓環 -->
+          <circle class="emblem-outer" cx="50" cy="50" r="44" />
+          <!-- 內部四角星芒徽章路徑 -->
+          <path class="emblem-inner" d="M50 14 L59 41 L86 50 L59 59 L50 86 L41 59 L14 50 L41 41 Z" />
+        </svg>
+        <p class="loading-text">正在解析你的校園靈魂光譜...</p>
+      </div>
+    </section>
+
+    <!-- ================= 第四幕：專屬結果卡片 ================= -->
+    <section id="screen-result" class="screen">
+      <div class="glass-panel">
+        <span id="result-tag" class="result-tag">你的校園隐藏屬性是</span>
+
+        <!-- CSS clip-path 幾何裁切視覺框 -->
+        <div id="result-visual-frame" class="result-visual-frame clip-poster">
+          <div id="result-mascot-box"></div>
+          <span id="result-code" class="result-code">TYPE // A</span>
+        </div>
+
+        <h2 id="result-title" class="result-title">【腎上腺素・死線戰神】</h2>
+        <p id="result-desc" class="result-desc">解析內容</p>
+
+        <!-- Material Symbols 趣味小標籤列 -->
+        <div class="traits-list">
+          <div class="trait-item">
+            <div class="trait-header">
+              <span class="material-symbols-outlined" aria-hidden="true">battery_charging_full</span>
+              <span>續命能量來源</span>
+            </div>
+            <div id="trait-energy" class="trait-value">超商大冰拿加濃縮</div>
+          </div>
+
+          <div class="trait-item">
+            <div class="trait-header">
+              <span class="material-symbols-outlined" aria-hidden="true">group</span>
+              <span>最佳室友／組員</span>
+            </div>
+            <div id="trait-partner" class="trait-value">自律時間管理大師</div>
+          </div>
+
+          <div class="trait-item">
+            <div class="trait-header">
+              <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+              <span>天敵警報</span>
+            </div>
+            <div id="trait-nemesis" class="trait-value">突然宣布小考的早八教授</div>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button type="button" id="restart-btn" class="primary-btn">
+            <span class="material-symbols-outlined" style="color: #0f233a;" aria-hidden="true">refresh</span>
+            <span>再測一次</span>
+          </button>
+          <button type="button" id="copy-btn" class="secondary-btn">
+            <span class="material-symbols-outlined" aria-hidden="true">share</span>
+            <span id="copy-btn-text">複製我的結果</span>
+          </button>
+        </div>
+
+        <!-- 課堂觀摩全圖鑑快速切換列 -->
+        <div id="gallery-bar" class="gallery-bar">
+          <button type="button" class="gallery-chip" data-type="A">A. 死線戰神</button>
+          <button type="button" class="gallery-chip" data-type="B">B. 佛系水豚君</button>
+          <button type="button" class="gallery-chip" data-type="C">C. 時間管理大師</button>
+          <button type="button" class="gallery-chip" data-type="D">D. 校園社交悍匪</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (() => {
+      /* ============================================================
+         1. Canvas 微光粒子背景引擎（支援動態切換色票）
+         ============================================================ */
+      const canvas = document.getElementById('particle-canvas');
+      const ctx = canvas.getContext('2d');
+      const PARTICLE_COUNT = 50;
+
+      let width = 0;
+      let height = 0;
+      let particles = [];
+      let activeParticleColors = [
+        { r: 255, g: 255, b: 255 },
+        { r: 194, g: 155, b: 56 }
+      ];
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function createParticle(initialY = null) {
+        const color = Math.random() < 0.5 ? activeParticleColors[1] : activeParticleColors[0];
+        return {
+          x: Math.random() * width,
+          y: initialY !== null ? initialY : height + Math.random() * 30,
+          radius: Math.random() * 2.3 + 1.0,
+          speedY: Math.random() * 0.45 + 0.15,
+          driftX: (Math.random() - 0.5) * 0.28,
+          alpha: Math.random() * 0.55 + 0.25,
+          twinkleSpeed: Math.random() * 0.016 + 0.005,
+          twinklePhase: Math.random() * Math.PI * 2,
+          color
+        };
+      }
+
+      function initParticles() {
+        particles = [];
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          particles.push(createParticle(Math.random() * height));
+        }
+      }
+
+      function updateParticleTheme(hexBg, rgbAccent) {
+        document.documentElement.style.setProperty('--bg-color', hexBg);
+        activeParticleColors = [
+          { r: 255, g: 255, b: 255 },
+          rgbAccent
+        ];
+        particles.forEach((p, idx) => {
+          if (idx % 2 === 0) p.color = rgbAccent;
+        });
+      }
+
+      function animateParticles() {
+        ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.y -= p.speedY;
+          p.x += p.driftX;
+          p.twinklePhase += p.twinkleSpeed;
+
+          if (p.y < -10) {
+            particles[i] = createParticle();
+            continue;
+          }
+          if (p.x < -10) p.x = width + 10;
+          if (p.x > width + 10) p.x = -10;
+
+          const currentAlpha = Math.max(0.12, Math.min(0.9, p.alpha + Math.sin(p.twinklePhase) * 0.18));
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${p.color.r}, ${p.color.g}, ${p.color.b}, ${currentAlpha})`;
+          ctx.shadowBlur = p.radius * 4;
+          ctx.shadowColor = `rgba(${p.color.r}, ${p.color.g}, ${p.color.b}, ${currentAlpha * 0.8})`;
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+        requestAnimationFrame(animateParticles);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      initParticles();
+      requestAnimationFrame(animateParticles);
+
+      /* ============================================================
+         2. 題庫資料與極簡線條 SVG 圖示（統一規範 24x24, stroke 1.75）
+         ============================================================ */
+      const SVG_ICONS = {
+        bolt: `<svg class="option-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>`,
+        cloud: `<svg class="option-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/></svg>`,
+        coffee: `<svg class="option-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v3"/><path d="M10 2v3"/><path d="M14 2v3"/></svg>`,
+        chat: `<svg class="option-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
+        flame: `<svg class="option-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c.5 3.5-2 5.5-2 8.5a4 4 0 0 0 8 0c0-2.5-1.5-4.5-2-6 2.5 1.5 4 4.5 4 7.5a8 8 0 1 1-16 0c0-4 3-7.5 8-10z"/></svg>`,
+        phone: `<svg class="option-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 18h.01"/></svg>`,
+        book: `<svg class="option-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+        sparkles: `<svg class="option-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/></svg>`,
+        dumbbell: `<svg class="option-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11"/><path d="M17.5 6.5v11"/><path d="M3.5 8.5v7"/><path d="M20.5 8.5v7"/><path d="M6.5 12h11"/></svg>`,
+        gamepad: `<svg class="option-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>`,
+        compass: `<svg class="option-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5"/></svg>`,
+        mapPin: `<svg class="option-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>`
+      };
+
+      const QUESTIONS = [
+        {
+          title: 'Q1. 早八的鬧鐘響了第三遍，距離上課只剩 15 分鐘，你的反應是？',
+          options: [
+            { type: 'A', icon: SVG_ICONS.bolt, text: '10 分鐘內完成刷牙洗臉換衣，精準踩在打鐘那一秒衝進教室。' },
+            { type: 'B', icon: SVG_ICONS.cloud, text: '在床上冷靜思考這堂課點名機率與請假額度，決定繼續睡回籠覺。' },
+            { type: 'C', icon: SVG_ICONS.coffee, text: '早就在前一天設好三個鬧鐘、配好穿搭，現在已經買好早餐坐在教室前排。' },
+            { type: 'D', icon: SVG_ICONS.chat, text: '立刻在宿舍群組問「老師點名了沒？順便幫我佔個後排靠窗位子！」' }
+          ]
+        },
+        {
+          title: 'Q2. 期中考週的晚上 11 點，你最常出現在哪裡、做什麼事？',
+          options: [
+            { type: 'A', icon: SVG_ICONS.flame, text: '在書桌前灌著第二杯冰美式，腎上腺素爆發，一晚讀完一整學期的進度。' },
+            { type: 'B', icon: SVG_ICONS.phone, text: '書本攤在桌上，但人已經滑了兩小時短影音，心想「船到橋頭自然直」。' },
+            { type: 'C', icon: SVG_ICONS.book, text: '拿著色筆把筆記整理得像藝術品，按部就班照著兩週前排好的讀書計畫複習。' },
+            { type: 'D', icon: SVG_ICONS.sparkles, text: '跟室友或同學約在自習室或宵夜攤，名義上是一起讀書，實際上在交換考古題與八卦。' }
+          ]
+        },
+        {
+          title: 'Q3. 週末難得沒有任何作業與社團活動，你會怎麼度過？',
+          options: [
+            { type: 'A', icon: SVG_ICONS.dumbbell, text: '突然閒下來反而有點焦慮，決定去健身房爆汗或把房間徹底大掃除一遍。' },
+            { type: 'B', icon: SVG_ICONS.gamepad, text: '徹底進入「低耗電模式」，追劇、打電動、睡到自然醒，拒絕一切出門邀約。' },
+            { type: 'C', icon: SVG_ICONS.compass, text: '找一間安靜的獨立咖啡廳看課外書，或是提前規劃下個月的出遊行程。' },
+            { type: 'D', icon: SVG_ICONS.mapPin, text: '臨時揪團衝七星潭看海、逛夜市，哪裡熱鬧就往哪裡跑！' }
+          ]
+        }
+      ];
+
+      /* ============================================================
+         3. 四種大學生稱號結果資料（包含配色、CSS 裁切與代表 SVG）
+         ============================================================ */
+      const RESULTS = {
+        A: {
+          code: 'TYPE A // DEADLINE WARRIOR',
+          title: '【腎上腺素・死線戰神】',
+          desc: '平時看起來很廢，但只要死線逼近就能爆發出 200% 的驚人戰力！你天生擁有強大的抗壓性與瞬間專注力，總能在最後關頭化險為夷、繳出奇蹟般的報告。',
+          bgHex: '#0f233a',
+          accentHex: '#f97316',
+          particleRgb: { r: 249, g: 115, b: 22 },
+          clipClass: 'clip-poster',
+          mascotSvg: `<svg class="result-mascot-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>`,
+          energy: '超商大冰拿＋死線倒數計時',
+          partner: '自律時間管理大師（幫你盯進度）',
+          nemesis: '突然宣布提前交報告的教授'
+        },
+        B: {
+          code: 'TYPE B // ZEN CAPYBARA',
+          title: '【精神勝利・佛系水豚君】',
+          desc: '天塌下來當被子蓋，情緒穩定度滿分，是宿舍與分組裡最療癒的存在！你深諳大學生活的節能之道，不為小事內耗，總能用最淡定的微笑面對一切突發狀況。',
+          bgHex: '#1b4d3e',
+          accentHex: '#6ee7b7',
+          particleRgb: { r: 110, g: 231, b: 183 },
+          clipClass: 'clip-circle',
+          mascotSvg: `<svg class="result-mascot-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-4.5-2.5-7-6.5-7-11 0-3.5 3-6 7-6s7 2.5 7 6c0 4.5-2.5 8.5-7 11z"/><path d="M12 21V9"/><path d="M12 14l3-3"/></svg>`,
+          energy: '冷氣房＋追劇配宵夜鹹酥雞',
+          partner: '校園社交悍匪（帶你出門曬太陽）',
+          nemesis: '早上八點的點名＋滿堂必修課'
+        },
+        C: {
+          code: 'TYPE C // TIME MASTER',
+          title: '【人間清醒・自律時間管理大師】',
+          desc: '行事曆永遠排得井井有條，是分組報告時全班最想抱大腿的定海神針！你習慣把生活掌握在自己手中，不只筆記做得漂亮，連期中期末的複習進度都精準到位。',
+          bgHex: '#0f233a',
+          accentHex: '#c29b38',
+          particleRgb: { r: 194, g: 155, b: 56 },
+          clipClass: 'clip-octagon',
+          mascotSvg: `<svg class="result-mascot-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`,
+          energy: '手沖黑咖啡＋劃滿重點的筆記本',
+          partner: '腎上腺素死線戰神（互補神隊友）',
+          nemesis: '報告前一天才說還沒做的組員'
+        },
+        D: {
+          code: 'TYPE D // SOCIAL BUTTERFLY',
+          title: '【快樂小狗・校園社交悍匪】',
+          desc: '走到哪都能認識新朋友，哪裡有好吃好玩好康的，問你就對了！你是班上的氣氛製造機與情報中心，有你在的校園生活永遠不會無聊。',
+          bgHex: '#2e1065',
+          accentHex: '#facc15',
+          particleRgb: { r: 250, g: 204, b: 21 },
+          clipClass: 'clip-parallelogram',
+          mascotSvg: `<svg class="result-mascot-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/></svg>`,
+          energy: '深夜宵夜攤＋週末衝七星潭看海',
+          partner: '佛系水豚君（最佳傾聽者）',
+          nemesis: '手機沒電＋宿舍 Wi-Fi 斷線'
+        }
+      };
+
+      /* ============================================================
+         4. 互動狀態機與畫面切換控制
+         ============================================================ */
+      const screens = {
+        hero: document.getElementById('screen-hero'),
+        quiz: document.getElementById('screen-quiz'),
+        loading: document.getElementById('screen-loading'),
+        result: document.getElementById('screen-result')
+      };
+
+      let currentStep = 0;
+      let scores = { A: 0, B: 0, C: 0, D: 0 };
+      let currentResultKey = 'A';
+
+      function showScreen(name) {
+        Object.values(screens).forEach(el => el.classList.remove('active'));
+        screens[name].classList.add('active');
+      }
+
+      function renderQuestion() {
+        const q = QUESTIONS[currentStep];
+        const total = QUESTIONS.length;
+        const percent = Math.round(((currentStep + 1) / total) * 100);
+
+        document.getElementById('question-step').textContent = `QUESTION 0${currentStep + 1} / 0${total}`;
+        document.getElementById('question-percent').textContent = `${percent}%`;
+        document.getElementById('progress-fill').style.width = `${percent}%`;
+        document.getElementById('question-title').textContent = q.title;
+
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+
+        q.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option-card';
+          btn.innerHTML = `${opt.icon}<span class="option-text">${opt.text}</span>`;
+          btn.addEventListener('click', () => handleSelectOption(opt.type));
+          container.appendChild(btn);
+        });
+      }
+
+      function handleSelectOption(type) {
+        scores[type] += 1;
+        if (currentStep < QUESTIONS.length - 1) {
+          currentStep += 1;
+          renderQuestion();
+        } else {
+          playTransitionAndReveal();
+        }
+      }
+
+      function calculateWinner() {
+        let bestType = 'A';
+        let maxScore = -1;
+        for (const key of ['A', 'B', 'C', 'D']) {
+          if (scores[key] > maxScore) {
+            maxScore = scores[key];
+            bestType = key;
+          }
+        }
+        return bestType;
+      }
+
+      function playTransitionAndReveal() {
+        showScreen('loading');
+        const emblemSvg = document.getElementById('emblem-svg');
+        emblemSvg.classList.remove('is-animating');
+        void emblemSvg.getBoundingClientRect();
+        emblemSvg.classList.add('is-animating');
+
+        const winner = calculateWinner();
+        setTimeout(() => {
+          renderResult(winner);
+          showScreen('result');
+        }, 1600);
+      }
+
+      function renderResult(typeKey) {
+        currentResultKey = typeKey;
+        const data = RESULTS[typeKey];
+
+        // 同步更新主題色票與 Canvas 粒子顏色
+        document.documentElement.style.setProperty('--accent-color', data.accentHex);
+        updateParticleTheme(data.bgHex, data.particleRgb);
+
+        // 更新 CSS clip-path 幾何裁切造型
+        const frame = document.getElementById('result-visual-frame');
+        frame.className = `result-visual-frame ${data.clipClass}`;
+
+        document.getElementById('result-mascot-box').innerHTML = data.mascotSvg;
+        document.getElementById('result-code').textContent = data.code;
+        document.getElementById('result-title').textContent = data.title;
+        document.getElementById('result-desc').textContent = data.desc;
+        document.getElementById('trait-energy').textContent = data.energy;
+        document.getElementById('trait-partner').textContent = data.partner;
+        document.getElementById('trait-nemesis').textContent = data.nemesis;
+        document.getElementById('copy-btn-text').textContent = '複製我的結果';
+      }
+
+      // 綁定按鈕事件
+      document.getElementById('start-btn').addEventListener('click', () => {
+        currentStep = 0;
+        scores = { A: 0, B: 0, C: 0, D: 0 };
+        renderQuestion();
+        showScreen('quiz');
+      });
+
+      document.getElementById('restart-btn').addEventListener('click', () => {
+        document.documentElement.style.setProperty('--accent-color', '#c29b38');
+        updateParticleTheme('#0f233a', { r: 194, g: 155, b: 56 });
+        showScreen('hero');
+      });
+
+      document.getElementById('copy-btn').addEventListener('click', () => {
+        const data = RESULTS[currentResultKey];
+        const shareText = `我在【大學生求生圖鑑】測出了「${data.title}」！續命能量：${data.energy}。快來測測你的校園隱藏屬性！`;
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(shareText).then(() => {
+            document.getElementById('copy-btn-text').textContent = '已複製到剪貼簿！';
+          });
+        }
+      });
+
+      // 課堂觀摩全圖鑑預覽切換
+      document.getElementById('toggle-gallery-btn').addEventListener('click', () => {
+        const galleryBar = document.getElementById('gallery-bar');
+        galleryBar.classList.add('visible');
+        renderResult(currentResultKey || 'A');
+        showScreen('result');
+      });
+
+      document.querySelectorAll('.gallery-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          renderResult(chip.dataset.type);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
